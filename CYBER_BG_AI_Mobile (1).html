@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#07110f">
+<title>CYBER BG AI — Mobile</title>
+<style>
+:root{color-scheme:dark;--bg:#07110f;--panel:#101d19;--line:#244238;--green:#51f0ad;--muted:#9ab5aa}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#123027 0,#07110f 55%);color:#effff7;font:15px system-ui, sans-serif;min-height:100vh}
+header{padding:22px 18px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#07110fee;backdrop-filter:blur(12px);z-index:3}
+.brand{font-weight:900;letter-spacing:1.5px;color:var(--green);font-size:20px}.sub{color:var(--muted);font-size:12px;margin-top:3px}
+main{max-width:760px;margin:auto;padding:16px;display:grid;gap:14px}.panel{background:#101d19eF;border:1px solid var(--line);border-radius:16px;padding:15px;box-shadow:0 12px 32px #0004}
+h2{font-size:15px;margin:0 0 12px;color:var(--green);letter-spacing:.4px}
+button,.filelabel{border:1px solid #34745c;background:#153b2d;color:#eafff4;border-radius:11px;padding:12px 14px;font-weight:700;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:disabled{opacity:.4;cursor:not-allowed}.primary{background:var(--green);color:#062016;border-color:var(--green)}.secondary{background:#14231e;border-color:var(--line)}
+input[type=file]{display:none}input[type=range]{width:100%;accent-color:var(--green)}
+.actions{display:flex;gap:9px;flex-wrap:wrap}.drop{border:1px dashed #43866c;border-radius:14px;padding:25px 12px;text-align:center;color:var(--muted)}.drop strong{color:#eafff4;display:block;margin-bottom:5px}
+.preview{display:grid;grid-template-columns:1fr 1fr;gap:10px}.preview figure{margin:0;min-width:0}.preview figcaption{font-size:12px;color:var(--muted);margin:0 0 6px}.stage{border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:130px;display:grid;place-items:center;background-color:#17241f;background-image:linear-gradient(45deg,#26352f 25%,transparent 25%),linear-gradient(-45deg,#26352f 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#26352f 75%),linear-gradient(-45deg,transparent 75%,#26352f 75%);background-size:18px 18px;background-position:0 0,0 9px,9px -9px,-9px 0}
+canvas{width:100%;height:auto;display:block;touch-action:none}.stage canvas{max-height:55vh;object-fit:contain}
+.status{color:var(--muted);font-size:13px;line-height:1.5;min-height:20px}.bar{height:7px;background:#23372f;border-radius:99px;overflow:hidden;margin-top:8px}.bar>i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tools button{width:100%}.hint{font-size:12px;color:var(--muted);line-height:1.5}.hidden{display:none!important}
+@media(max-width:420px){main{padding:11px}.panel{padding:12px}.preview{gap:7px}}
+</style>
+</head>
+<body>
+<header><div class="brand">◈ CYBER BG AI</div><div class="sub">MOBILE EDITION · ON-DEVICE IMAGE CUTOUT</div></header>
+<main>
+<section class="panel">
+<h2>01 / SELECT IMAGE</h2>
+<div class="drop"><strong>Choose an image from your phone</strong>JPG · PNG · WEBP · Processing stays in your browser<br><br><label class="filelabel" for="file">＋ Choose image</label><input id="file" type="file" accept="image/*"></div>
+</section>
+<section class="panel">
+<h2>02 / AI PROCESSING</h2>
+<div class="actions"><button id="remove" class="primary" disabled>✦ Remove background</button><button id="reset" class="secondary" disabled>Reset</button></div>
+<div class="bar"><i id="progress"></i></div><p id="status" class="status">Choose an image to begin. The AI model downloads on first use.</p>
+</section>
+<section class="panel">
+<h2>03 / PREVIEW</h2>
+<div class="preview">
+<figure><figcaption>ORIGINAL</figcaption><div class="stage"><canvas id="original"></canvas></div></figure>
+<figure><figcaption>TRANSPARENT CUTOUT</figcaption><div class="stage"><canvas id="result"></canvas></div></figure>
+</div>
+</section>
+<section class="panel">
+<h2>04 / EDGE ASSISTANT</h2>
+<div class="tools"><button id="keep" class="secondary" disabled>＋ Keep / Restore</button><button id="erase" class="secondary" disabled>－ Remove area</button></div>
+<label class="hint" for="size">Brush size: <b id="sizeText">24 px</b></label><input id="size" type="range" min="4" max="100" value="24" disabled>
+<p class="hint">Paint directly on the cutout preview. Keep restores pixels from the original; Remove makes painted pixels transparent. This is a manual correction brush, not AI object selection.</p>
+</section>
+<section class="panel">
+<h2>05 / EXPORT</h2>
+<div class="actions"><button id="download" class="primary" disabled>↓ Download transparent PNG</button></div>
+<p class="hint">No video processing in this mobile edition yet. Large images may be slow or run out of phone memory.</p>
+</section>
+<footer class="hint">AI engine: @imgly/background-removal · AGPL-3.0. Model files are downloaded from the provider on first use. Internet is required for initial model loading.</footer>
+</main>
+<script type="module">
+const $=id=>document.getElementById(id);
+const file=$('file'),removeBtn=$('remove'),resetBtn=$('reset'),downloadBtn=$('download');
+const orig=$('original'),out=$('result'),octx=orig.getContext('2d',{willReadFrequently:true}),ctx=out.getContext('2d',{willReadFrequently:true});
+let source=null,sourceData=null,resultData=null,mode='keep',brush=24,modelFn=null,busy=false;
+function say(s,p){$('status').textContent=s;if(p!==undefined)$('progress').style.width=Math.max(0,Math.min(100,p))+'%'}
+function enable(v){$('keep').disabled=!v;$('erase').disabled=!v;$('size').disabled=!v;downloadBtn.disabled=!v;resetBtn.disabled=!source}
+function drawPreview(){if(!resultData)return;ctx.putImageData(resultData,0,0)}
+file.addEventListener('change',async()=>{
+ const f=file.files?.[0];if(!f)return;
+ if(!f.type.startsWith('image/')){say('Please choose an image file.');return}
+ if(f.size>18*1024*1024){say('This image is over 18 MB. Choose a smaller image for better phone stability.');return}
+ try{
+  const bmp=await createImageBitmap(f);const scale=Math.min(1,1800/Math.max(bmp.width,bmp.height));
+  const w=Math.max(1,Math.round(bmp.width*scale)),h=Math.max(1,Math.round(bmp.height*scale));
+  orig.width=out.width=w;orig.height=out.height=h;
+  octx.clearRect(0,0,w,h);octx.drawImage(bmp,0,0,w,h);sourceData=octx.getImageData(0,0,w,h);source=sourceData;
+  resultData=null;ctx.clearRect(0,0,w,h);removeBtn.disabled=false;enable(false);say(`Loaded ${w} × ${h}. Tap Remove background.`,0);bmp.close?.();
+ }catch(e){say('Could not open this image. Try another file.')}
+});
+removeBtn.addEventListener('click',async()=>{
+ if(!source||busy)return;busy=true;removeBtn.disabled=true;file.disabled=true;
+ try{
+  say('Loading AI engine and model. First download may take a while…',8);
+  if(!modelFn){const mod=await import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm');modelFn=mod.default;}
+  say('AI is detecting the foreground…',35);
+  const blob=await new Promise(r=>orig.toBlob(r,'image/png'));
+  const cutout=await modelFn(blob,{progress:(key,current,total)=>{if(total)say('Downloading AI model… '+Math.round(current/total*100)+'%',10+Math.round(current/total*20));}});
+  const bmp=await createImageBitmap(cutout);const temp=document.createElement('canvas');temp.width=out.width;temp.height=out.height;temp.getContext('2d').drawImage(bmp,0,0,out.width,out.height);
+  resultData=temp.getContext('2d',{willReadFrequently:true}).getImageData(0,0,out.width,out.height);
+  drawPreview();enable(true);say('Background removed. Use Keep or Remove to refine edges, then download PNG.',100);bmp.close?.();
+ }catch(e){console.error(e);say('AI could not start. Check internet, reload the page, and try again. If it repeats, this browser/device may not support the model.');}
+ finally{busy=false;removeBtn.disabled=!source;file.disabled=false;}
+});
+$('keep').addEventListener('click',()=>{mode='keep';say('Brush mode: Keep / Restore. Paint on the right preview.')});
+$('erase').addEventListener('click',()=>{mode='erase';say('Brush mode: Remove. Paint on the right preview.')});
+$('size').addEventListener('input',e=>{brush=+e.target.value;$('sizeText').textContent=brush+' px'});
+let drawing=false;
+function point(e){const r=out.getBoundingClientRect();return {x:(e.clientX-r.left)*out.width/r.width,y:(e.clientY-r.top)*out.height/r.height}}
+function paint(e){if(!drawing||!resultData)return;const p=point(e),rad=brush*(out.width/out.getBoundingClientRect().width);const x0=Math.max(0,Math.floor(p.x-rad)),x1=Math.min(out.width,Math.ceil(p.x+rad)),y0=Math.max(0,Math.floor(p.y-rad)),y1=Math.min(out.height,Math.ceil(p.y+rad));const d=resultData.data,sd=sourceData.data;
+ for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const dx=x-p.x,dy=y-p.y;if(dx*dx+dy*dy<=rad*rad){const i=(y*out.width+x)*4;if(mode==='erase')d[i+3]=0;else{d[i]=sd[i];d[i+1]=sd[i+1];d[i+2]=sd[i+2];d[i+3]=255;}}}
+ drawPreview();
+}
+out.addEventListener('pointerdown',e=>{if(!resultData)return;drawing=true;out.setPointerCapture(e.pointerId);paint(e)});
+out.addEventListener('pointermove',paint);out.addEventListener('pointerup',()=>drawing=false);out.addEventListener('pointercancel',()=>drawing=false);
+resetBtn.addEventListener('click',()=>{if(!sourceData)return;resultData=new ImageData(new Uint8ClampedArray(sourceData.data),sourceData.width,sourceData.height);drawPreview();downloadBtn.disabled=true;enable(false);removeBtn.disabled=false;say('Reset to original. Run AI removal again to create a new cutout.',0)});
+downloadBtn.addEventListener('click',()=>{if(!resultData)return;const c=document.createElement('canvas');c.width=out.width;c.height=out.height;c.getContext('2d').putImageData(resultData,0,0);c.toBlob(b=>{if(!b)return;const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='cyber-bg-ai-cutout.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)},'image/png')});
+</script>
+</body>
+</html>
