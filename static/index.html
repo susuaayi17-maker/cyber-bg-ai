@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b10">
+  <title>CYBER BG AI — Background Studio</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#"><span class="brand-mark">✳</span><span>CYBER <b>BG AI</b><small>CREATIVE BACKGROUND STUDIO</small></span></a>
+      <div class="top-actions"><span class="local-pill"><i></i> LOCAL PROCESSING</span><span class="version">V1.0</span></div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="eyebrow"><span></span> AI-POWERED CREATIVE WORKSPACE</div>
+        <h1>Remove the background.<br><em>Keep the subject.</em></h1>
+        <p class="hero-copy">Clean image cutouts and transparent video exports, powered by open-source AI running on your computer.</p>
+      </section>
+
+      <section class="workspace">
+        <aside class="sidebar">
+          <div class="side-label">WORKSPACE</div>
+          <button class="nav-btn active" data-tab="image"><span>▧</span> Image remover</button>
+          <button class="nav-btn" data-tab="video"><span>▣</span> Video remover</button>
+          <div class="side-divider"></div>
+          <div class="side-label">PROCESSING</div>
+          <div class="privacy-card"><span class="privacy-icon">⌁</span><b>Your files stay local</b><p>Uploads are processed by the backend on the computer running this app. They are not sent to a paid removal API.</p></div>
+          <div class="sidebar-foot">CYBER BG AI <span>•</span> BUILD 001</div>
+        </aside>
+
+        <section class="main-panel">
+          <div class="panel-head">
+            <div><div class="panel-kicker" id="mode-kicker">IMAGE WORKFLOW</div><h2 id="mode-title">Image background remover</h2><p id="mode-description">Upload a photo and generate a transparent PNG cutout.</p></div>
+            <label class="model-picker">AI MODEL
+              <select id="model">
+                <option value="u2net">U²-Net · balanced</option>
+                <option value="birefnet-general">BiRefNet · detail-focused</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="dropzone" id="dropzone" tabindex="0">
+            <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp">
+            <div class="upload-symbol">↑</div>
+            <h3>Drop your file here</h3>
+            <p>or <button class="text-button" id="browse">browse files</button></p>
+            <div class="file-rules" id="file-rules">PNG, JPG or WEBP <span>•</span> Max 100 MB</div>
+          </div>
+
+          <div class="file-row hidden" id="file-row">
+            <div class="file-type" id="file-icon">IMG</div>
+            <div class="file-meta"><b id="file-name">filename.png</b><small id="file-size">0 MB</small></div>
+            <button class="icon-button" id="clear-file" title="Remove file">×</button>
+          </div>
+
+          <section class="editor hidden" id="brush-editor">
+            <div class="editor-head"><div><div class="panel-kicker">GUIDED SELECTION</div><b>AI brush assistant</b><small>Paint over areas to guide the cutout. Green keeps; red removes.</small></div><span class="editor-badge">IMAGE ONLY</span></div>
+            <div class="canvas-wrap" id="canvas-wrap">
+              <canvas id="source-canvas"></canvas><canvas id="paint-canvas"></canvas>
+            </div>
+            <div class="brush-tools">
+              <div class="brush-modes"><button type="button" class="brush-mode selected" data-brush="foreground">＋ Keep subject</button><button type="button" class="brush-mode" data-brush="background">－ Remove area</button><button type="button" class="brush-mode clear-mode" id="clear-brush">Clear strokes</button></div>
+              <label>Brush size <output id="brush-size-value">28 px</output><input id="brush-size" type="range" min="4" max="100" value="28"></label>
+            </div>
+            <p class="brush-tip">Tip: mark a few strokes inside the subject and background. The AI cutout is generated first, then your painted corrections are applied.</p>
+          </section>
+
+          <section class="refine-panel">
+            <div class="editor-head"><div><div class="panel-kicker">MATTE CONTROLS</div><b>Advanced edge refinement</b><small>Adjust softness and edge separation.</small></div></div>
+            <label class="range-control">Edge feather <output id="feather-value">0.8 px</output><input id="feather" type="range" min="0" max="8" step="0.2" value="0.8"></label>
+            <label class="range-control">Edge contrast <output id="contrast-value">1.15×</output><input id="edge-contrast" type="range" min="0.5" max="2.5" step="0.05" value="1.15"></label>
+            <label class="range-control video-only hidden">Temporal stability <output id="temporal-value">35%</output><input id="temporal" type="range" min="0" max="85" step="5" value="35"></label>
+            <p class="brush-tip video-only hidden" id="temporal-note">Optical-flow alpha stabilization reduces frame-to-frame flicker. Stronger settings can leave motion trails.</p>
+          </section>
+
+          <div class="settings-row">
+            <div><b>Output</b><small id="output-note">Transparent PNG · full resolution</small></div>
+            <span class="output-tag" id="output-tag">PNG / ALPHA</span>
+          </div>
+          <button class="process-btn" id="process" disabled><span>✧</span> Remove background</button>
+
+          <div class="progress-wrap hidden" id="progress-wrap">
+            <div class="progress-top"><b id="progress-title">Preparing AI engine…</b><span id="progress-percent">Working</span></div>
+            <div class="progress-track"><div class="progress-bar" id="progress-bar"></div></div>
+            <small id="progress-hint">The first run may download the selected model.</small>
+          </div>
+
+          <div class="error-box hidden" id="error-box"></div>
+          <section class="result hidden" id="result">
+            <div class="result-heading"><div><div class="panel-kicker">YOUR RESULT</div><h3>Background removed</h3></div><a class="download-btn" id="download" download>↓ Download</a></div>
+            <div class="preview checker" id="preview"></div>
+            <p class="result-note" id="result-note">Transparent pixels are shown over a checkerboard.</p>
+          </section>
+        </section>
+      </section>
+      <footer><span>CYBER BG AI</span><span>OPEN-SOURCE MODELS · LOCAL-FIRST · NO SUBSCRIPTION</span></footer>
+    </main>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>
